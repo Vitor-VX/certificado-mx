@@ -44,7 +44,7 @@ export function SessionBanner({seconds}){
   const s=seconds??900;
   const pad=n=>String(n).padStart(2,'0');
   return <div className="announcement"><div className="announcement-inner">
-    <span className="announcement-label"><Clock size={15}/> Promoción · Tiempo de sesión</span>
+    <span className="announcement-label"><Clock size={15}/> Esta promoción termina en</span>
     <span className="session-time" aria-label="Tiempo restante">{pad(Math.floor(s/60))}:{pad(s%60)}</span>
   </div></div>;
 }
