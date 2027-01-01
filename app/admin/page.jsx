@@ -25,6 +25,7 @@ export default function Admin(){
   const [page,setPage]=useState(1);
   const [expanded,setExpanded]=useState('');
   const [working,setWorking]=useState('');
+  const [notice,setNotice]=useState('');
   async function load(nextPage=page,nextStatus=status,nextQuery=applied){
     setLoading(true);setError('');
     try{
@@ -36,13 +37,20 @@ export default function Admin(){
     }catch(e){setError(e.message)}finally{setLoading(false)}
   }
   async function action(id,body){
-    setWorking(id);setError('');
+    setWorking(id);setError('');setNotice('');
     try{
       const response=await fetch('/api/admin/orders',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pass},body:JSON.stringify({id,...body})});
       const result=await response.json();
       if(!response.ok)throw Error(result.error||'Não foi possível atualizar.');
+      if(result.simulated)setNotice(result.delivery?.ok
+        ?'Pagamento simulado: pedido marcado como pago e certificado(s) enviado(s) pelo Resend.'
+        :(result.error||'Pagamento simulado, mas a entrega falhou.'));
       await load();
     }catch(e){setError(e.message)}finally{setWorking('')}
+  }
+  function simulatePaid(o){
+    const ok=window.confirm('Definir este pedido como pago?\n\nIsso simula o webhook de pagamento confirmado da XPag: o pedido é marcado como pago, o(s) certificado(s) são gerados e enviados agora para '+o.email+' pelo Resend (Completo recebe os 2 certificados + bônus; Básico, 1 sem bônus).\n\nNenhuma métrica é enviada ao Facebook.');
+    if(ok)action(o.id,{action:'simulate_paid'});
   }
   const stats=data?.stats;
   const conversion=stats?.generated?Math.round(stats.paid/stats.generated*100):0;
@@ -58,6 +66,7 @@ export default function Admin(){
       </form>:<>
         <div className="admin-toolbar"><span>Visão geral de todos os pedidos</span><button onClick={()=>load()} disabled={loading}><RefreshCw size={16}/> Atualizar</button></div>
         {error&&<p role="alert" className="admin-error">{error}</p>}
+        {notice&&<p role="status" className="admin-notice"><Check size={18}/> {notice}</p>}
         <div className="admin-metrics">
           {[[ShoppingBag,'Pedidos',stats.orders],[Clock,'Pagamentos gerados',stats.generated],[Check,'Pagos',stats.paid],[Wallet,'Receita paga',money(stats.revenue)],[Package,'Certificados enviados',stats.delivered]].map(([Icon,label,value])=>
             <article className="admin-box" key={label}><Icon size={20}/><span>{label}</span><strong>{value}</strong></article>)}
@@ -89,7 +98,7 @@ export default function Admin(){
                 <div className="order-info">
                   <dl><div><dt>Casal</dt><dd>{o.names}</dd></div><div><dt>E-mail</dt><dd><a href={'mailto:'+o.email}>{o.email}</a></dd></div>
                     <div><dt>Cidade</dt><dd>{o.city}</dd></div><div><dt>Início do namoro</dt><dd>{startDate(o.startDate)}</dd></div>
-                    <div><dt>Plano</dt><dd>{plans[o.plan]?.label||o.plan}</dd></div><div><dt>Pagamento</dt><dd>{o.method}</dd></div>
+                    <div><dt>Plano</dt><dd>{plans[o.plan]?.label||o.plan}</dd></div><div><dt>Pagamento</dt><dd>{o.method}{o.paymentSimulation?' · definido como pago no painel (simulação)':''}</dd></div>
                     <div><dt>Certificados</dt><dd>{[o.model,o.secondModel].filter(Boolean).map(modelName).join(' · ')}</dd></div>
                     <div><dt>Criativo</dt><dd>{o.attribution?.utm_content||o.attribution?.creative_id||o.attribution?.ad_id||'Não identificado'}</dd></div>
                     <div><dt>Campanha</dt><dd>{o.attribution?.utm_campaign||o.attribution?.campaign_id||'—'}</dd></div>
@@ -98,6 +107,7 @@ export default function Admin(){
                   </dl>
                   <div className="order-models">{[o.model,o.secondModel].filter(Boolean).map(id=><img key={id} src={'/modelos/modelo-'+id+'.png'} alt={modelName(id)}/>)}</div>
                   <div className="order-actions">
+                    {!['paid','delivered'].includes(o.status)&&<button disabled={working===o.id} onClick={()=>simulatePaid(o)}><Wallet size={15}/> {working===o.id?'Processando…':'Definir como pago (simular webhook)'}</button>}
                     {['paid','delivered'].includes(o.status)&&o.customerEmailStatus!=='sent'&&<button disabled={working===o.id} onClick={()=>action(o.id,{action:'retry_customer_email'})}><Mail size={15}/> Enviar certificado(s) agora</button>}
                     {o.status==='paid'&&<button disabled={working===o.id} onClick={()=>action(o.id,{status:'delivered'})}><Check size={15}/> Marcar como entregue (manual)</button>}
                   </div>

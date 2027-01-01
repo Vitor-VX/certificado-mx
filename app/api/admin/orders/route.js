@@ -25,6 +25,21 @@ export async function GET(request){
 export async function POST(request){
   if(!authorized(request))return Response.json({error:'No autorizado'},{status:401});
   const {id,status,action}=await request.json();
+  // "Definir como pago": simula o webhook de pagamento confirmado da XPag.
+  // Marca o pedido como pago e dispara a mesma entrega automática (gera o(s)
+  // certificado(s) e envia pelo Resend). Não envia nenhuma métrica ao
+  // Facebook: não há Purchase/CAPI neste fluxo, só a entrega ao cliente.
+  if(id&&action==='simulate_paid'){
+    const order=await getOrder(id);
+    if(!order)return Response.json({error:'Pedido não encontrado.'},{status:404});
+    if(['paid','delivered'].includes(order.status))
+      return Response.json({error:'Pedido já está pago. Use "Enviar certificado(s) agora" para reenviar.'},{status:400});
+    const now=new Date().toISOString();
+    await updateOrder(order.id,{status:'paid',paidAt:now,paymentSimulation:true,simulatedPaidAt:now});
+    const delivery=await deliverOrder({...order,status:'paid'});
+    return Response.json({ok:true,simulated:true,delivery,
+      ...(delivery.ok?{}:{error:'Pedido marcado como pago, mas a entrega falhou: '+(delivery.error||'')+' — use "Enviar certificado(s) agora" para tentar de novo.'})});
+  }
   if(id&&action==='retry_customer_email'){
     const order=await getOrder(id);
     if(!order||!['paid','delivered'].includes(order.status))return Response.json({error:'Pedido não está pago.'},{status:400});
