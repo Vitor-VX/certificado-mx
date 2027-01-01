@@ -5,7 +5,7 @@ export const runtime='nodejs';
 export const maxDuration=60;
 
 // Pago confirmado -> genera el/los certificado(s) y los envía directo al
-// cliente por Resend (Básico: 1 sin bonos; Completo: 2 + bonos).
+// cliente por Resend (Básico: 1 + Kit y Credencial; Completo: 2 + 5 bonos).
 export async function POST(request){
   const secret=process.env.XPAG_CLIENT_SECRET;
   if(!secret)return new Response('Unavailable',{status:503});

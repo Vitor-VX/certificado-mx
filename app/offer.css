@@ -321,8 +321,8 @@
 .plan-gifts{display:grid;gap:7px;width:100%;border-top:1px solid #e5d2c0;padding-top:10px}
 #planes .plan-gift svg{flex-shrink:0}
 
-#planes .not-included .plan-gift{color:#82777a;font-weight:500}
-#planes .not-included .plan-gift span{text-decoration:line-through;text-decoration-thickness:1.5px}
+#planes .plan-gift.excluded{color:#82777a;font-weight:500}
+#planes .plan-gift.excluded span{text-decoration:line-through;text-decoration-thickness:1.5px}
 .bonus-exclusion-label{font-size:12px;font-weight:700;color:#82777a}
 
 /* Capturas de compradores */
@@ -370,4 +370,36 @@
  .certificate-preview-grid{grid-template-columns:minmax(0,100%)}
  .certificate-preview-grid.two{grid-template-columns:1fr}
  .certificate-preview-empty{min-height:240px;padding:22px}
+}
+
+/* Vitrina horizontal de materiales de los bonos */
+.bonus-showcase{--bonus-height:clamp(300px,28vw,360px);--bonus-gap:clamp(12px,1.6vw,18px);width:100vw;margin:24px 0 2px calc(50% - 50vw);overflow:hidden;padding:12px 0 18px;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.bonus-showcase-track{display:flex;width:max-content;animation:bonus-showcase-scroll 44s linear infinite;will-change:transform}
+.bonus-showcase:hover .bonus-showcase-track,.bonus-showcase:focus-within .bonus-showcase-track{animation-play-state:paused}
+.bonus-showcase-set{display:flex;align-items:stretch;gap:var(--bonus-gap);padding-right:var(--bonus-gap)}
+.bonus-showcase-item{flex:0 0 auto;height:var(--bonus-height);margin:0;overflow:hidden;border:1px solid #d8c3a5;border-radius:14px;background:#fffdf8;box-shadow:0 14px 30px #57351e22}
+.bonus-showcase-item-1,.bonus-showcase-item-5{width:calc(var(--bonus-height)*.5625)}
+.bonus-showcase-item-2{width:calc(var(--bonus-height)*.869)}
+.bonus-showcase-item-3,.bonus-showcase-item-4{width:calc(var(--bonus-height)*.75)}
+.bonus-showcase-item img{display:block;width:100%;height:100%;object-fit:cover;user-select:none}
+@keyframes bonus-showcase-scroll{to{transform:translateX(-50%)}}
+@media(max-width:620px){
+ .bonus-showcase{--bonus-height:clamp(232px,68vw,282px);--bonus-gap:10px;margin-top:16px;padding:8px 0 14px;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+ .bonus-showcase-track{animation-duration:36s}
+ .bonus-showcase-item{border-radius:11px;box-shadow:0 10px 22px #57351e20}
+}
+@media(max-width:360px){
+ .bonus-showcase{--bonus-height:238px;--bonus-gap:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .bonus-showcase{overflow-x:auto;mask-image:none;-webkit-mask-image:none}
+ .bonus-showcase-track{animation:none}
+}
+
+/* Valor agregado na primeira dobra: bônus em todos os planos */
+.hero-bonus-note{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:14px auto 0;padding:8px 13px;border:1px solid #d9bd93;border-radius:999px;background:#fff8ec;color:#6d2436;box-shadow:0 6px 16px #6d243612;font-size:13px;font-weight:600;line-height:1.25}
+.hero-bonus-note svg{flex:0 0 auto;color:#a77b42}
+.hero-bonus-note strong{font-weight:800}
+@media(max-width:620px){
+ .hero-bonus-note{margin-top:11px;padding:7px 11px;font-size:12.5px}
 }

@@ -186,7 +186,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
           <div className="summary-models">{chosen.map((id,i)=><div key={i}>{id?<ModelImage id={id}/>:<span className="empty-model">?</span>}<span>{id?models[id-1].name:'Diseño '+(i+1)}</span></div>)}</div>
           <div className="summary-total"><span>Total</span><strong>{'$'}{plan.amount} MXN</strong></div>
           <p>PDF + JPEG por correo</p>
-          {plan.count===2&&<div className="summary-bonuses"><strong><Gift size={16}/> {bonuses.length} bonos incluidos</strong></div>}
+          <div className="summary-bonuses"><strong><Gift size={16}/> {plan.count===2?bonuses.length:bonuses.filter(b=>b.basic).length} bonos incluidos</strong></div>
           <Link href="/#planes" className="text-button">Cambiar plan <ArrowRight size={15}/></Link>
         </aside>
       </div>:<div className="wizard-card result-card">

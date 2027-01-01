@@ -22,6 +22,7 @@ export default function Home(){
           <p className="minimal-brand-line">Registro del Amor</p>
           <h1>Acta de Noviazgo personalizada</h1>
           <h2>Un recuerdo especial de su historia de amor.</h2>
+          <p className="hero-bonus-note"><Gift size={16}/><span>Todos los planes incluyen <strong>bonos exclusivos</strong></span></p>
         </div>
         <div className="minimal-gallery">
           <div className="certificate-stack" aria-label="Galería de certificados">
@@ -51,7 +52,7 @@ export default function Home(){
     </div></section>
 
     <section className="minimal-section tint" id="bonos"><div className="minimal-wrap">
-      <h2>Bonos del plan Completo</h2><p className="minimal-subtitle">{bonuses.length} detalles digitales incluidos al elegir el plan Completo.</p>
+      <h2>Bonos para hacer el momento aún más especial</h2><p className="minimal-subtitle">Detalles digitales que pueden recibir junto con su certificado, según el plan que elijan.</p>
       <BonusCarousel/>
     </div></section>
 
@@ -69,9 +70,9 @@ export default function Home(){
         {key==='completo'&&<p className="plan-saving">Por $61 MXN más que el Básico, llévate dos certificados. Ahorras $18 MXN frente a dos planes Básicos.</p>}
         <ul><li><Check size={16}/> {p.count} {p.count===1?'certificado':'certificados'} a elegir</li><li><Check size={16}/> Foto y datos personalizados</li><li><Check size={16}/> PDF + JPEG por correo</li>
         </ul>
-        <div className={'plan-gifts '+(key==='esencial'?'not-included':'')}>
-          {key==='esencial'&&<span className="bonus-exclusion-label">Bonos no incluidos</span>}
-          {bonuses.map(b=><p className="plan-gift" key={b.file}><Gift size={17}/><span>Bono · {b.title==='Tú y yo'?'Fondo romántico «Tú y yo»':b.title}</span></p>)}
+        <div className="plan-gifts">
+          <span className="bonus-exclusion-label">{key==='esencial'?'Bonos de este plan':'Todos los bonos incluidos'}</span>
+          {bonuses.map(b=>{const included=key==='completo'||b.basic;return <p className={'plan-gift '+(included?'included':'excluded')} key={b.file}><Gift size={17}/><span>Bono · {b.title==='Tú y yo'?'Fondo romántico «Tú y yo»':b.title}</span></p>})}
         </div>
         <Link className="primary-button" href={'/crear?plan='+key}>Elegir {p.label} <ArrowRight size={17}/></Link>
       </article>)}</div>
