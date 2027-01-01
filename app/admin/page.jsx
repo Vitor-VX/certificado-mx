@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import {bonuses} from '../../components/bonuses';
 import {Heart,Lock,RefreshCw,Download,Mail,Check} from 'lucide-react';
 export default function Admin(){
   const [pass,setPass]=useState('');const [orders,setOrders]=useState(null);const [error,setError]=useState('');
@@ -33,15 +34,22 @@ export default function Admin(){
             {o.photoUrl&&<img src={o.photoUrl} alt={o.names} className="w-28 h-28 object-cover rounded-2xl"/>}
             <div className="flex-1 min-w-[240px]">
               <p className="font-serif text-2xl font-bold text-wine-dark">{o.names} <span className={`align-middle text-xs font-sans font-bold px-2 py-1 rounded-full ${badge(o.status)}`}>{o.status}</span></p>
-              <p className="text-sm text-ink/75 mt-1">Modelo {o.model} · Plan {o.plan} · ${o.amount} MXN · {o.method}<br/>
+              <p className="text-sm text-ink/75 mt-1">Modelo {o.model}{o.secondModel?' y '+o.secondModel:''} · Plan {o.plan} · ${o.amount} MXN · {o.method}<br/>
               Ciudad: {o.city} · Inicio: {o.startDate}<br/>
               <a className="text-wine font-bold inline-flex items-center gap-1" href={'mailto:'+o.email}><Mail className="w-4 h-4"/>{o.email}</a><br/>
               <span className="text-xs text-ink/50">{o.createdAt} · {o.id}</span></p>
               <div className="flex gap-2 mt-3 flex-wrap">
                 {o.photoUrl&&<a href={o.photoUrl} download className="inline-flex items-center gap-1 bg-rose-soft text-wine-dark font-bold px-3 py-2 rounded-full text-sm"><Download className="w-4 h-4"/> Foto</a>}
-                <img src={`/modelos/ejemplo-${o.model}.jpg`} alt="" className="w-10 rounded"/>
+                <img src={`/modelos/modelo-${o.model}.png`} alt="" className="w-10 rounded"/>
+                {o.secondModel&&<img src={`/modelos/modelo-${o.secondModel}.png`} alt="" className="w-10 rounded"/>}
                 {o.status==='paid'&&<button onClick={()=>setStatus(o.id,'delivered')} className="inline-flex items-center gap-1 bg-wine text-cream font-bold px-3 py-2 rounded-full text-sm"><Check className="w-4 h-4"/> Marcar entregado</button>}
               </div>
+              {o.plan==='completo'&&<div className="mt-3 text-sm text-ink/75">
+                <strong>Bonos incluidos</strong>
+                <div className="flex gap-3 flex-wrap mt-1">
+                  {bonuses.filter(b=>!b.siteOnly).map(b=><a key={b.file} href={b.file} download className="text-wine font-bold">{b.title}</a>)}
+                </div>
+              </div>}
             </div>
           </article>)}
         </div></>}

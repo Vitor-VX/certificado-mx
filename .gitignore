@@ -6,3 +6,6 @@ node_modules/
 mobile-home.png
 mobile-full.png
 modelos-originais/
+
+/dev-server.log
+/dev-server-error.log

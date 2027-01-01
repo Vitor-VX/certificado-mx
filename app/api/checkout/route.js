@@ -11,11 +11,14 @@ export async function POST(request){
     const get=k=>String(form.get(k)||'').trim();
     const plan=get('plan'),method=get('method'),email=get('email').toLowerCase();
     const nameEl=get('nameEl'),nameElla=get('nameElla'),city=get('city'),startDate=get('startDate'),model=get('model');
+    const secondModel=get('secondModel');
     const photo=form.get('photo');
     if(!PLANS[plan]||!['SPEI','OXXO'].includes(method))return Response.json({error:'Elige plan y método de pago.'},{status:400});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return Response.json({error:'Revisa tu correo: ahí te enviamos tu Acta.'},{status:400});
     if(!nameEl||!nameElla||!city||!startDate||!['1','2','3','4'].includes(model))
       return Response.json({error:'Completa nombres, ciudad, fecha de inicio y modelo.'},{status:400});
+    if(plan==='completo'&&(!['1','2','3','4'].includes(secondModel)||secondModel===model))
+      return Response.json({error:'Elige un segundo modelo diferente.'},{status:400});
     if(!photo||typeof photo==='string'||!photo.size)return Response.json({error:'Sube la foto de la pareja.'},{status:400});
     const missing=missingEnv();
     if(missing.length)return Response.json({error:'Falta configurar: '+missing.join(', ')},{status:503});
@@ -27,7 +30,7 @@ export async function POST(request){
     // 2) Pedido completo al MongoDB antes de cobrar
     const order={id,plan,method,email,nameEl:nameEl.slice(0,60),nameElla:nameElla.slice(0,60),
       names:(nameEl+' & '+nameElla).slice(0,120),city:city.slice(0,80),startDate:startDate.slice(0,20),
-      model:Number(model),photoKey:uploaded.key,photoType:uploaded.contentType,photoSize:uploaded.size,
+      model:Number(model),...(plan==='completo'?{secondModel:Number(secondModel)}:{}),photoKey:uploaded.key,photoType:uploaded.contentType,photoSize:uploaded.size,
       amount,currency:'MXN',status:'pending',delivery:'manual',createdAt:new Date().toISOString()};
     await saveOrder(order);
     // 3) Pago in-page (sin redirección a checkout externo)
