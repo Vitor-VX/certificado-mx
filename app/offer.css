@@ -338,3 +338,9 @@
  #pruebas .review-grid{display:flex;gap:15px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 8px 14px;margin-inline:-5px}
  #pruebas .review-grid figure{flex:0 0 80%;scroll-snap-align:center}
 }
+
+.city-field{position:relative}
+.city-dropdown{position:absolute;top:76px;left:0;right:0;z-index:20;background:#fffdf8;border:1px solid #d8c9b8;border-radius:9px;box-shadow:0 10px 24px #50352025;overflow:hidden}
+.city-dropdown [role=option]{padding:10px 12px;font-size:14px;cursor:pointer;color:var(--ink);border-bottom:1px solid #eee3d5}
+.city-dropdown [role=option]:hover,.city-dropdown [role=option].highlight{background:#f2e4d6}
+.city-attribution{font-size:11px;color:#555;text-align:right;padding:5px 10px;background:white}

@@ -24,3 +24,7 @@ Para generar pagos reales se necesitan las variables de entorno indicadas arriba
 Los bonos se muestran en un carrusel en la sección de bonos y se pueden descargar desde el panel administrativo. Para mostrar capturas auténticas de compradores, guarda las imágenes autorizadas en public/opiniones y agrega sus rutas y textos alternativos a components/buyer-screenshots.js. Hasta entonces se muestra un aviso sin testimonios inventados.
 
 
+
+## Búsqueda de ciudades
+
+Opcionalmente configura GOOGLE_MAPS_API_KEY con una clave de un proyecto que tenga habilitada Places API (New). El checkout mostrará sugerencias de ciudades de México. Sin la clave, o si la búsqueda falla, el campo permite escribir la ciudad manualmente.

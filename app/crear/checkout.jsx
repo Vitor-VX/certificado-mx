@@ -1,17 +1,21 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {ArrowLeft,ArrowRight,CalendarDays,Check,Copy,Gift,ImagePlus,Mail,MapPin,Users} from 'lucide-react';
+import {ArrowLeft,ArrowRight,CalendarDays,Check,Copy,Gift,ImagePlus,Mail,Users} from 'lucide-react';
 import {ModelImage,models,plans,pixel} from '../../components/offer';
 import {bonuses} from '../../components/bonuses';
+import {dateToISO,firstName,formatDate} from '../../components/checkout-fields';
+import CityField from '../../components/city-field';
 
 const stages=['Diseño','Datos','Pago'];
-export default function Checkout({initialPlan}){
+export default function Checkout({initialPlan,mapsEnabled}){
   const plan=plans[initialPlan];
   const [stage,setStage]=useState(0);
   const [chosen,setChosen]=useState(Array(plan.count).fill(null));
   const [slot,setSlot]=useState(0);
-  const [method,setMethod]=useState('SPEI');
+  const [method,setMethod]=useState(null);
+  const [names,setNames]=useState({nameEl:'',nameElla:''});
+  const [dateText,setDateText]=useState('');
   const [preview,setPreview]=useState('');
   const [photoName,setPhotoName]=useState('');
   const [error,setError]=useState('');
@@ -32,22 +36,26 @@ export default function Checkout({initialPlan}){
     setError('');
     if(stage===0&&chosen.some(v=>v===null)){setError('Elige '+(plan.count===2?'dos diseños diferentes.':'un diseño para continuar.'));return}
     if(stage===1){
+      const dateField=form.current.elements.startDate;
+      dateField.setCustomValidity(dateToISO(dateText)?'':'Escribe una fecha válida en formato DD/MM/AAAA.');
       const fields=form.current.querySelectorAll('[data-details] input');
       for(const field of fields){if(!field.reportValidity())return}
       const photo=form.current.elements.photo.files[0];
       if(photo&&photo.size>10*1024*1024){setError('La foto debe pesar máximo 10 MB.');return}
     }
+    if(stage===1)setMethod(null);
     setStage(s=>s+1);
     document.getElementById('checkout-start')?.scrollIntoView({behavior:'smooth'});
   }
   async function submit(e){
     e.preventDefault();
-    if(stage!==2)return;
+    if(stage!==2||!method||busy)return;
     setError('');setBusy(true);
     pixel('InitiateCheckout',{value:plan.amount,currency:'MXN',content_name:'Acta '+initialPlan});
     try{
       const fd=new FormData(form.current);
       fd.set('plan',initialPlan);fd.set('model',String(chosen[0]));fd.set('method',method);
+      fd.set('startDate',dateToISO(dateText));
       if(plan.count===2)fd.set('secondModel',String(chosen[1]));
       const response=await fetch('/api/checkout',{method:'POST',body:fd});
       const data=await response.json();
@@ -77,12 +85,14 @@ export default function Checkout({initialPlan}){
             <section className="wizard-panel" data-details hidden={stage!==1}>
               <div className="offer-kicker">PASO 02</div><h2>Su historia</h2><p>Estos datos aparecerán en el certificado.</p>
               <div className="field-row">
-                <div className="field"><label htmlFor="nameEl"><Users size={16}/> Nombre de él</label><input id="nameEl" name="nameEl" required maxLength={60} placeholder="Ej. Diego"/></div>
-                <div className="field"><label htmlFor="nameElla"><Users size={16}/> Nombre de ella</label><input id="nameElla" name="nameElla" required maxLength={60} placeholder="Ej. Ana"/></div>
+                {[['nameEl','Primer nombre de él','Ej. Diego'],['nameElla','Primer nombre de ella','Ej. Ana']].map(([key,label,placeholder])=><div className="field" key={key}>
+                  <label htmlFor={key}><Users size={16}/> {label}</label><input id={key} name={key} required maxLength={60} placeholder={placeholder} value={names[key]} onChange={e=>setNames(n=>({...n,[key]:firstName(e.target.value)}))}/>
+                  <small>Solo un nombre, sin espacios.</small>
+                </div>)}
               </div>
               <div className="field-row">
-                <div className="field"><label htmlFor="city"><MapPin size={16}/> Ciudad</label><input id="city" name="city" required maxLength={80} placeholder="Guadalajara, Jalisco"/></div>
-                <div className="field"><label htmlFor="startDate"><CalendarDays size={16}/> Fecha de inicio</label><input id="startDate" name="startDate" type="date" required/></div>
+                <CityField mapsEnabled={mapsEnabled}/>
+                <div className="field"><label htmlFor="startDate"><CalendarDays size={16}/> Fecha de inicio</label><input id="startDate" name="startDate" type="text" inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} required value={dateText} onChange={e=>{e.target.setCustomValidity('');setDateText(formatDate(e.target.value))}}/><small>Ej. 10/02/2027</small></div>
               </div>
               <div className="field"><label htmlFor="photo"><ImagePlus size={16}/> Foto de la pareja</label>
                 <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required onChange={e=>{const f=e.target.files[0];setPhotoName(f?.name||'');setPreview(f?URL.createObjectURL(f):'')}}/>
@@ -94,13 +104,14 @@ export default function Checkout({initialPlan}){
             <section className="wizard-panel" hidden={stage!==2}>
               <div className="offer-kicker">PASO 03</div><h2>Elijan cómo pagar</h2><p>Generen la referencia para completar su pedido.</p>
               <fieldset className="payment-options"><legend>Método de pago</legend><div>{['SPEI','OXXO'].map(m=><button type="button" key={m} className={method===m?'active':''} aria-pressed={method===m} onClick={()=>setMethod(m)}>{m==='SPEI'?'SPEI · CLABE':'OXXO · Referencia'}</button>)}</div></fieldset>
+              {!method&&<p className="form-note">Selecciona un método antes de generar el pago.</p>}
               <p className="form-note">Recibirán el certificado por correo después de confirmar el pago.</p>
             </section>
             {error&&<p role="alert" className="error-message">{error}</p>}
             <div className="wizard-actions">
               {stage>0&&<button type="button" className="back-button" onClick={()=>{setStage(stage-1);setError('')}}><ArrowLeft size={16}/> Atrás</button>}
               {stage<2?<button type="button" className="primary-button" onClick={nextStage}>Continuar <ArrowRight size={18}/></button>:
-              <button className="primary-button" disabled={busy}>{busy?'Generando pago…':'Generar pago'} <ArrowRight size={18}/></button>}
+              <button className="primary-button" disabled={busy||!method}>{busy?'Generando pago…':'Generar pago'} <ArrowRight size={18}/></button>}
             </div>
           </form>
         </div>
