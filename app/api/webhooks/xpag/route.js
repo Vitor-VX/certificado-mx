@@ -1,10 +1,11 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {getOrder,updateOrder} from '../../../../lib/store';
-import {sendPreparationEmail} from '../../../../lib/customer-email';
+import {deliverOrder,normalizeFrom} from '../../../../lib/customer-email';
 export const runtime='nodejs';
+export const maxDuration=60;
 
-// Pago confirmado -> pedido queda "paid" listo para edición/envío manual (admin).
-// Aviso por correo al dueño (opcional, vía Resend) para editar y enviar rápido.
+// Pago confirmado -> genera el/los certificado(s) y los envía directo al
+// cliente por Resend (Básico: 1 sin bonos; Completo: 2 + bonos).
 export async function POST(request){
   const secret=process.env.XPAG_CLIENT_SECRET;
   if(!secret)return new Response('Unavailable',{status:503});
@@ -18,17 +19,17 @@ export async function POST(request){
     const order=await getOrder(event.external_id);
     if(!order||event.currency!=='MXN'||Number(event.amount)!==order.amount)return new Response('Order mismatch',{status:400});
     if(order.status==='paid'||order.status==='delivered'){
-      await sendPreparationEmail(order);
-      return Response.json({ok:true});
+      const retry=await deliverOrder(order);
+      return retry.ok?Response.json({ok:true}):new Response('Delivery retry later',{status:503});
     }
     await updateOrder(order.id,{status:'paid',transactionId:event.transaction_id||null,paidAt:new Date().toISOString()});
-    await sendPreparationEmail({...order,status:'paid'});
+    const delivery=await deliverOrder({...order,status:'paid'});
     const {RESEND_API_KEY,RESEND_FROM,OWNER_EMAIL,APP_BASE_URL}=process.env;
     if(RESEND_API_KEY&&RESEND_FROM&&OWNER_EMAIL){
       await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+RESEND_API_KEY,'Content-Type':'application/json'},
-        body:JSON.stringify({from:RESEND_FROM,to:[OWNER_EMAIL],subject:'💌 Acta pagada: '+order.names+' (modelo '+order.model+')',
-          text:'Pedido pagado listo para editar y enviar.\nPareja: '+order.names+'\nCiudad: '+order.city+'\nInicio: '+order.startDate+'\nModelo: '+order.model+'\nPlan: '+order.plan+' $'+order.amount+' MXN\nCorreo cliente: '+order.email+'\nAdmin: '+(APP_BASE_URL||'')+'/admin'})}).catch(()=>{});
+        body:JSON.stringify({from:normalizeFrom(RESEND_FROM),to:[OWNER_EMAIL],subject:'💌 Acta pagada: '+order.names+' (modelo '+order.model+')'+(delivery.ok?' — entregada automática':' — FALHOU entrega automática'),
+          text:(delivery.ok?'Certificado(s) generado(s) y enviado(s) automáticamente al cliente.':'La entrega automática falló: '+(delivery.error||'')+' — reintentar desde el admin.')+'\nPareja: '+order.names+'\nCiudad: '+order.city+'\nInicio: '+order.startDate+'\nModelo: '+order.model+'\nPlan: '+order.plan+' $'+order.amount+' MXN\nCorreo cliente: '+order.email+'\nAdmin: '+(APP_BASE_URL||'')+'/admin'})}).catch(()=>{});
     }
-    return Response.json({ok:true});
+    return delivery.ok?Response.json({ok:true}):new Response('Delivery retry later',{status:503});
   }catch(e){console.error('Webhook Acta:',e.message);return new Response('Retry later',{status:503})}
 }

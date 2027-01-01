@@ -94,12 +94,12 @@ export default function Admin(){
                     <div><dt>Criativo</dt><dd>{o.attribution?.utm_content||o.attribution?.creative_id||o.attribution?.ad_id||'Não identificado'}</dd></div>
                     <div><dt>Campanha</dt><dd>{o.attribution?.utm_campaign||o.attribution?.campaign_id||'—'}</dd></div>
                     <div><dt>Origem</dt><dd>{o.attribution?.utm_source||o.attribution?.referrer||'—'}</dd></div>
-                    <div><dt>E-mail inicial</dt><dd>{{sent:'Enviado ao Resend',failed:'Falhou',waiting_bonuses:'Aguardando links dos bônus'}[o.customerEmailStatus]||'Ainda não enviado'}</dd></div>
+                    <div><dt>E-mail de entrega</dt><dd>{{sent:'Enviado ao Resend',failed:'Falhou',waiting_bonuses:'Aguardando links dos bônus'}[o.customerEmailStatus]||'Ainda não enviado'}</dd></div>
                   </dl>
                   <div className="order-models">{[o.model,o.secondModel].filter(Boolean).map(id=><img key={id} src={'/modelos/modelo-'+id+'.png'} alt={modelName(id)}/>)}</div>
                   <div className="order-actions">
-                    {['paid','delivered'].includes(o.status)&&o.customerEmailStatus!=='sent'&&<button disabled={working===o.id} onClick={()=>action(o.id,{action:'retry_customer_email'})}><Mail size={15}/> Enviar aviso inicial</button>}
-                    {o.status==='paid'&&<button disabled={working===o.id} onClick={()=>action(o.id,{status:'delivered'})}><Check size={15}/> Marcar certificado enviado</button>}
+                    {['paid','delivered'].includes(o.status)&&o.customerEmailStatus!=='sent'&&<button disabled={working===o.id} onClick={()=>action(o.id,{action:'retry_customer_email'})}><Mail size={15}/> Enviar certificado(s) agora</button>}
+                    {o.status==='paid'&&<button disabled={working===o.id} onClick={()=>action(o.id,{status:'delivered'})}><Check size={15}/> Marcar como entregue (manual)</button>}
                   </div>
                 </div>
               </div>}

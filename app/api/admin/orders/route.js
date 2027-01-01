@@ -1,8 +1,9 @@
 import {getOrder,updateOrder,photoUrl} from '../../../../lib/store';
 import {dashboardData} from '../../../../lib/dashboard';
-import {sendPreparationEmail} from '../../../../lib/customer-email';
+import {deliverOrder} from '../../../../lib/customer-email';
 import {getBonusLinks} from '../../../../lib/bonus-links';
 export const runtime='nodejs';
+export const maxDuration=60;
 function authorized(request){
   const pass=process.env.ADMIN_PASSWORD;
   return Boolean(pass)&&request.headers.get('x-admin-password')===pass;
@@ -27,8 +28,8 @@ export async function POST(request){
   if(id&&action==='retry_customer_email'){
     const order=await getOrder(id);
     if(!order||!['paid','delivered'].includes(order.status))return Response.json({error:'Pedido não está pago.'},{status:400});
-    await sendPreparationEmail(order);
-    return Response.json({ok:true});
+    const delivery=await deliverOrder(order);
+    return delivery.ok?Response.json({ok:true,delivery}):Response.json({error:delivery.error||'Falhou a entrega automática.'},{status:502});
   }
   if(!id||!['paid','delivered','pending'].includes(status))return Response.json({error:'Datos inválidos'},{status:400});
   await updateOrder(id,{status,deliveredAt:status==='delivered'?new Date().toISOString():null});
