@@ -1,5 +1,6 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {getOrder,updateOrder} from '../../../../lib/store';
+import {sendPreparationEmail} from '../../../../lib/customer-email';
 export const runtime='nodejs';
 
 // Pago confirmado -> pedido queda "paid" listo para edición/envío manual (admin).
@@ -16,8 +17,12 @@ export async function POST(request){
     if(event.type!=='cashin'||event.status!=='confirmed')return Response.json({ok:true});
     const order=await getOrder(event.external_id);
     if(!order||event.currency!=='MXN'||Number(event.amount)!==order.amount)return new Response('Order mismatch',{status:400});
-    if(order.status==='paid'||order.status==='delivered')return Response.json({ok:true});
+    if(order.status==='paid'||order.status==='delivered'){
+      await sendPreparationEmail(order);
+      return Response.json({ok:true});
+    }
     await updateOrder(order.id,{status:'paid',transactionId:event.transaction_id||null,paidAt:new Date().toISOString()});
+    await sendPreparationEmail({...order,status:'paid'});
     const {RESEND_API_KEY,RESEND_FROM,OWNER_EMAIL,APP_BASE_URL}=process.env;
     if(RESEND_API_KEY&&RESEND_FROM&&OWNER_EMAIL){
       await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+RESEND_API_KEY,'Content-Type':'application/json'},

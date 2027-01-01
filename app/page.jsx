@@ -1,16 +1,18 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowLeft,ArrowRight,Check,ChevronDown,FileDown,Gift,Heart,Mail,ShieldCheck} from 'lucide-react';
 import {ModelImage,SessionBanner,models,plans,usePixel,useSessionClock} from '../components/offer';
 import {buyerScreenshots} from '../components/buyer-screenshots';
 import {bonuses} from '../components/bonuses';
 import BonusCarousel from '../components/bonus-carousel';
+import {captureAttribution} from '../components/attribution';
 
 export default function Home(){
   const clock=useSessionClock();
   const [active,setActive]=useState(0);
   usePixel();
+  useEffect(()=>{captureAttribution()},[]);
   const change=dir=>setActive(i=>(i+dir+models.length)%models.length);
   return <main className="minimal-page">
     <SessionBanner {...clock}/>

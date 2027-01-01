@@ -6,6 +6,7 @@ import {ModelImage,models,plans,pixel} from '../../components/offer';
 import {bonuses} from '../../components/bonuses';
 import {dateToISO,firstName,formatDate} from '../../components/checkout-fields';
 import CityField from '../../components/city-field';
+import {captureAttribution,getAttribution} from '../../components/attribution';
 
 const stages=['Diseño','Datos','Pago'];
 export default function Checkout({initialPlan,mapsEnabled}){
@@ -23,6 +24,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
   const [result,setResult]=useState(null);
   const [copied,setCopied]=useState(false);
   const form=useRef(null);
+  useEffect(()=>{captureAttribution()},[]);
   useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview]);
   function selectModel(id){
     const existing=chosen.indexOf(id);
@@ -56,6 +58,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
       const fd=new FormData(form.current);
       fd.set('plan',initialPlan);fd.set('model',String(chosen[0]));fd.set('method',method);
       fd.set('startDate',dateToISO(dateText));
+      fd.set('attribution',JSON.stringify(getAttribution()));
       if(plan.count===2)fd.set('secondModel',String(chosen[1]));
       const response=await fetch('/api/checkout',{method:'POST',body:fd});
       const data=await response.json();
@@ -119,7 +122,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
           <div className="summary-models">{chosen.map((id,i)=><div key={i}>{id?<ModelImage id={id}/>:<span className="empty-model">?</span>}<span>{id?models[id-1].name:'Diseño '+(i+1)}</span></div>)}</div>
           <div className="summary-total"><span>Total</span><strong>{'$'}{plan.amount} MXN</strong></div>
           <p>PDF + JPEG por correo</p>
-          {plan.count===2&&<div className="summary-bonuses"><strong><Gift size={16}/> {bonuses.filter(b=>!b.siteOnly).length} bonos incluidos</strong></div>}
+          {plan.count===2&&<div className="summary-bonuses"><strong><Gift size={16}/> {bonuses.length} bonos incluidos</strong></div>}
           <Link href="/#planes" className="text-button">Cambiar plan <ArrowRight size={15}/></Link>
         </aside>
       </div>:<div className="wizard-card result-card">

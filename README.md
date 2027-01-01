@@ -28,3 +28,16 @@ Los bonos se muestran en un carrusel en la sección de bonos y se pueden descarg
 ## Búsqueda de ciudades
 
 Opcionalmente configura GOOGLE_MAPS_API_KEY con una clave de un proyecto que tenga habilitada Places API (New). El checkout mostrará sugerencias de ciudades de México. Sin la clave, o si la búsqueda falla, el campo permite escribir la ciudad manualmente.
+
+## Painel de vendas
+
+Acesse /admin e entre com a senha definida em ADMIN_PASSWORD. O painel mostra pedidos, referências de pagamento geradas, pagamentos confirmados, receita paga e certificados enviados. Abra um pedido para ver os dados da personalização, baixar a foto e marcar a entrega manual.
+
+A origem é registrada em novos pedidos a partir de utm_source, utm_medium, utm_campaign, utm_content, utm_term, utm_id, campaign_id, adset_id, ad_id e creative_id. Use, por exemplo, /?utm_source=facebook&utm_campaign=noviazgo&utm_content=criativo_01. Pedidos antigos sem identificação aparecem como não identificados.
+
+## E-mail de preparação
+
+Após a confirmação do pagamento pelo webhook, o cliente recebe pelo Resend um aviso de preparação. O Básico recebe apenas o aviso. O Completo recebe também os quatro links R2 definidos em lib/bonus-links.js. As variáveis BONUS_DEDICATORIA_URL, BONUS_FONDO_URL, BONUS_ANIVERSARIO_URL e BONUS_ACABADO_URL podem substituir esses links. Configure também RESEND_API_KEY e RESEND_FROM.
+
+Se faltar algum link, o pedido Completo fica aguardando os links. Depois de configurá-los, use a ação de enviar aviso inicial no painel para os pedidos pendentes. O certificado personalizado continua sendo produzido e enviado manualmente.
+

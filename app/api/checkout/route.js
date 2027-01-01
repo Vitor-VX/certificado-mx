@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {PLANS,missingEnv,uploadPhoto,saveOrder,updateOrder} from '../../../lib/store';
+import {normalizeAttribution} from '../../../components/attribution';
 export const runtime='nodejs';
 export const maxDuration=60;
 
@@ -12,6 +13,8 @@ export async function POST(request){
     const plan=get('plan'),method=get('method'),email=get('email').toLowerCase();
     const nameEl=get('nameEl'),nameElla=get('nameElla'),city=get('city'),startDate=get('startDate'),model=get('model');
     const secondModel=get('secondModel');
+    let attribution={};
+    try{attribution=normalizeAttribution(JSON.parse(get('attribution')||'{}'))}catch{}
     const photo=form.get('photo');
     if(!PLANS[plan]||!['SPEI','OXXO'].includes(method))return Response.json({error:'Elige plan y método de pago.'},{status:400});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return Response.json({error:'Revisa tu correo: ahí te enviamos tu Acta.'},{status:400});
@@ -31,7 +34,7 @@ export async function POST(request){
     const order={id,plan,method,email,nameEl:nameEl.slice(0,60),nameElla:nameElla.slice(0,60),
       names:(nameEl+' & '+nameElla).slice(0,120),city:city.slice(0,80),startDate:startDate.slice(0,20),
       model:Number(model),...(plan==='completo'?{secondModel:Number(secondModel)}:{}),photoKey:uploaded.key,photoType:uploaded.contentType,photoSize:uploaded.size,
-      amount,currency:'MXN',status:'pending',delivery:'manual',createdAt:new Date().toISOString()};
+      attribution,amount,currency:'MXN',status:'pending',delivery:'manual',createdAt:new Date().toISOString()};
     await saveOrder(order);
     // 3) Pago in-page (sin redirección a checkout externo)
     const {XPAG_API_BASE,XPAG_CLIENT_ID,XPAG_CLIENT_SECRET,APP_BASE_URL}=process.env;
