@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {ArrowLeft,ArrowRight,CalendarDays,Check,Copy,Gift,ImagePlus,Mail,Users} from 'lucide-react';
+import {ArrowLeft,ArrowRight,CalendarDays,Check,Copy,Eye,Gift,ImagePlus,LoaderCircle,Mail,Users} from 'lucide-react';
 import {ModelImage,models,plans,pixel} from '../../components/offer';
 import {bonuses} from '../../components/bonuses';
 import {dateToISO,firstName,formatDate} from '../../components/checkout-fields';
@@ -9,6 +9,27 @@ import CityField from '../../components/city-field';
 import {captureAttribution,getAttribution} from '../../components/attribution';
 
 const stages=['Diseño','Datos','Pago'];
+function CertificatePreview({ready,loading,error,items,count}){
+  return <div className="certificate-preview" aria-live="polite">
+    <div className="certificate-preview-head">
+      <span><Eye size={18}/></span>
+      <div><strong>Vista previa de su certificado</strong><small>La marca de agua desaparece en el archivo final.</small></div>
+    </div>
+    {items.length>0?<div className={'certificate-preview-grid'+(count===2?' two':'')}>
+      {items.map(item=><figure key={item.model}>
+        <img src={item.url} alt={'Vista previa '+models[item.model-1].name}/>
+        <figcaption>{models[item.model-1].name}</figcaption>
+      </figure>)}
+    </div>:<div className="certificate-preview-empty">
+      {loading?<><LoaderCircle className="preview-spinner" size={26}/><strong>Creando su vista previa…</strong><span>Estamos colocando sus nombres, ciudad, fecha y foto.</span></>:
+      ready?<><LoaderCircle className="preview-spinner" size={26}/><strong>Preparando su vista previa…</strong></>:
+      <><Eye size={26}/><strong>Su certificado aparecerá aquí</strong><span>Completen los nombres, la ciudad, la fecha y suban la foto de la pareja.</span></>}
+    </div>}
+    {loading&&items.length>0&&<p className="certificate-preview-updating"><LoaderCircle className="preview-spinner" size={15}/> Actualizando vista previa…</p>}
+    {error&&<p className="certificate-preview-error">{error}</p>}
+    <p className="certificate-preview-note">Después de confirmar el pago, recibirán por correo el PDF + JPEG sin marca de agua, listo para imprimir.</p>
+  </div>;
+}
 export default function Checkout({initialPlan,mapsEnabled}){
   const plan=plans[initialPlan];
   const [stage,setStage]=useState(0);
@@ -19,6 +40,11 @@ export default function Checkout({initialPlan,mapsEnabled}){
   const [dateText,setDateText]=useState('');
   const [preview,setPreview]=useState('');
   const [photoName,setPhotoName]=useState('');
+  const [photoFile,setPhotoFile]=useState(null);
+  const [city,setCity]=useState('');
+  const [certificatePreviews,setCertificatePreviews]=useState([]);
+  const [previewLoading,setPreviewLoading]=useState(false);
+  const [previewError,setPreviewError]=useState('');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [result,setResult]=useState(null);
@@ -26,6 +52,43 @@ export default function Checkout({initialPlan,mapsEnabled}){
   const form=useRef(null);
   useEffect(()=>{captureAttribution()},[]);
   useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview]);
+  useEffect(()=>()=>{certificatePreviews.forEach(item=>URL.revokeObjectURL(item.url))},[certificatePreviews]);
+  const previewReady=chosen.every(Boolean)&&names.nameEl&&names.nameElla&&city.trim()&&dateToISO(dateText)&&photoFile;
+  useEffect(()=>{
+    if(stage!==1||!previewReady){
+      setCertificatePreviews([]);setPreviewLoading(false);setPreviewError('');
+      return;
+    }
+    const controller=new AbortController();
+    const timer=setTimeout(async()=>{
+      setPreviewLoading(true);setPreviewError('');
+      try{
+        const items=await Promise.all(chosen.map(async model=>{
+          const fd=new FormData();
+          fd.set('model',String(model));
+          fd.set('nameEl',names.nameEl);
+          fd.set('nameElla',names.nameElla);
+          fd.set('city',city.trim());
+          fd.set('startDate',dateToISO(dateText));
+          fd.set('photo',photoFile);
+          const response=await fetch('/api/preview',{method:'POST',body:fd,signal:controller.signal});
+          if(!response.ok)throw Error('preview');
+          const blob=await response.blob();
+          return{model,url:URL.createObjectURL(blob)};
+        }));
+        if(!controller.signal.aborted)setCertificatePreviews(items);
+        else items.forEach(item=>URL.revokeObjectURL(item.url));
+      }catch(error){
+        if(error.name!=='AbortError'&&!controller.signal.aborted){
+          setCertificatePreviews([]);
+          setPreviewError('No pudimos generar la vista previa ahora. Revisen la foto e inténtenlo de nuevo.');
+        }
+      }finally{
+        if(!controller.signal.aborted)setPreviewLoading(false);
+      }
+    },700);
+    return()=>{clearTimeout(timer);controller.abort()};
+  },[stage,previewReady,chosen,names,city,dateText,photoFile]);
   function selectModel(id){
     const existing=chosen.indexOf(id);
     if(existing>=0){setSlot(existing);return}
@@ -94,15 +157,16 @@ export default function Checkout({initialPlan,mapsEnabled}){
                 </div>)}
               </div>
               <div className="field-row">
-                <CityField mapsEnabled={mapsEnabled}/>
+                <CityField mapsEnabled={mapsEnabled} onCityChange={setCity}/>
                 <div className="field"><label htmlFor="startDate"><CalendarDays size={16}/> Fecha de inicio</label><input id="startDate" name="startDate" type="text" inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} required value={dateText} onChange={e=>{e.target.setCustomValidity('');setDateText(formatDate(e.target.value))}}/><small>Ej. 10/02/2027</small></div>
               </div>
               <div className="field"><label htmlFor="photo"><ImagePlus size={16}/> Foto de la pareja</label>
-                <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required onChange={e=>{const f=e.target.files[0];setPhotoName(f?.name||'');setPreview(f?URL.createObjectURL(f):'')}}/>
+                <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required onChange={e=>{const f=e.target.files[0];setPhotoFile(f||null);setPhotoName(f?.name||'');setPreview(f?URL.createObjectURL(f):'')}}/>
                 <small>JPG, PNG o WebP. Máximo 10 MB.</small>
                 {preview&&<div className="photo-preview"><img src={preview} alt="Vista previa"/><span>{photoName}</span></div>}
               </div>
               <div className="field"><label htmlFor="email"><Mail size={16}/> Correo de entrega</label><input id="email" name="email" type="email" required placeholder="tucorreo@ejemplo.com"/></div>
+              <CertificatePreview ready={previewReady} loading={previewLoading} error={previewError} items={certificatePreviews} count={plan.count}/>
             </section>
             <section className="wizard-panel" hidden={stage!==2}>
               <div className="offer-kicker">PASO 03</div><h2>Elijan cómo pagar</h2><p>Generen la referencia para completar su pedido.</p>

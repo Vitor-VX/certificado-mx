@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {MapPin} from 'lucide-react';
 
-export default function CityField({mapsEnabled}){
+export default function CityField({mapsEnabled,onCityChange}){
   const [value,setValue]=useState('');
   const [selected,setSelected]=useState('');
   const [suggestions,setSuggestions]=useState([]);
@@ -27,13 +27,15 @@ export default function CityField({mapsEnabled}){
     return()=>{clearTimeout(timer);controller.abort()};
   },[mapsEnabled,unavailable,open,value,selected]);
   function choose(city){
-    setValue(city.slice(0,80));setSelected(city.slice(0,80));setOpen(false);setSuggestions([]);setHighlight(-1);
+    const next=city.slice(0,80);
+    setValue(next);setSelected(next);setOpen(false);setSuggestions([]);setHighlight(-1);
+    onCityChange?.(next);
   }
   const visible=mapsEnabled&&!unavailable&&open&&suggestions.length>0;
   return <div className="field city-field" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
     <label htmlFor="city"><MapPin size={16}/> Ciudad</label>
     <input id="city" name="city" required maxLength={80} placeholder="Guadalajara, Jalisco" autoComplete="off"
-      value={value} onFocus={()=>setOpen(true)} onChange={e=>{setValue(e.target.value);setSelected('');setSuggestions([]);setOpen(true)}}
+      value={value} onFocus={()=>setOpen(true)} onChange={e=>{setValue(e.target.value);onCityChange?.(e.target.value);setSelected('');setSuggestions([]);setOpen(true)}}
       role={mapsEnabled&&!unavailable?'combobox':undefined} aria-autocomplete={mapsEnabled&&!unavailable?'list':undefined}
       aria-expanded={mapsEnabled&&!unavailable?visible:undefined} aria-controls={visible?'city-suggestions':undefined}
       aria-activedescendant={visible&&highlight>=0?'city-option-'+highlight:undefined}
