@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+html{scroll-behavior:smooth}
+body{background:#FFF8F1;color:#3A1F24;font-family:'DM Sans',sans-serif}
+.roses{background:
+ radial-gradient(600px 300px at 15% 0%,rgba(194,94,110,.28),transparent 60%),
+ radial-gradient(700px 340px at 85% 10%,rgba(122,30,43,.20),transparent 60%),
+ radial-gradient(500px 260px at 50% 100%,rgba(201,162,75,.20),transparent 60%),
+ linear-gradient(180deg,#FFF3EC,#FFF8F1)}
+.gold-frame{box-shadow:0 0 0 1px rgba(201,162,75,.55),0 24px 60px -24px rgba(92,20,32,.45)}
+input,select{outline:none}
+input:focus,select:focus{border-color:#C25E6E!important;box-shadow:0 0 0 3px rgba(194,94,110,.18)}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-10px) rotate(var(--r,0deg))}}
+.floaty{animation:floaty 5s ease-in-out infinite}
+.hearts{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hearts span{position:absolute;bottom:-30px;color:#C25E6E;opacity:0;animation:rise linear infinite;text-shadow:0 2px 10px rgba(194,94,110,.45)}
+@keyframes rise{0%{transform:translateY(0) translateX(0) scale(.7);opacity:0}12%{opacity:.75}55%{transform:translateY(-46vh) translateX(14px) scale(1);opacity:.6}100%{transform:translateY(-92vh) translateX(-10px) scale(1.15) rotate(14deg);opacity:0}}
+.marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.marquee-track{display:flex;gap:16px;width:max-content;animation:scrollx 34s linear infinite;padding:14px 8px}
+.marquee:hover .marquee-track,.marquee:active .marquee-track{animation-play-state:paused}
+@keyframes scrollx{to{transform:translateX(-50%)}}
+.checkout-card{background:
+ radial-gradient(420px 200px at 0% 0%,rgba(194,94,110,.35),transparent 60%),
+ radial-gradient(420px 220px at 100% 0%,rgba(201,162,75,.30),transparent 60%),
+ radial-gradient(500px 260px at 50% 115%,rgba(122,30,43,.25),transparent 60%),
+ linear-gradient(180deg,#FFF6EE,#FFFBF5);
+ border:1px solid rgba(201,162,75,.65)}
+.btn-love{background:linear-gradient(135deg,#A62B3F,#7A1E2B 55%,#5C1420)}
+.btn-love:hover{filter:brightness(1.12)}
+@media (prefers-reduced-motion:reduce){.floaty,.hearts span,.marquee-track{animation:none}.hearts{display:none}}

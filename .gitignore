@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+mobile-home.png
+mobile-full.png
+modelos-originais/
