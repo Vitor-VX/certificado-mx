@@ -140,13 +140,13 @@ export default function Admin(){
                   <dl><div><dt>Casal</dt><dd>{o.names}</dd></div><div><dt>E-mail</dt><dd><a href={'mailto:'+o.email}>{o.email}</a></dd></div>
                     <div><dt>Cidade</dt><dd>{o.city}</dd></div><div><dt>Início do namoro</dt><dd>{startDate(o.startDate)}</dd></div>
                     <div><dt>Plano</dt><dd>{plans[o.plan]?.label||o.plan}</dd></div><div><dt>Pagamento</dt><dd>{o.method}{o.paymentSimulation?' · definido como pago no painel (simulação)':''}</dd></div>
-                    <div><dt>Certificados</dt><dd>{[o.model,o.secondModel].filter(Boolean).map(modelName).join(' · ')}</dd></div>
+                    <div><dt>Certificados</dt><dd>{[o.model,o.secondModel,o.thirdModel].filter(Boolean).map(modelName).join(' · ')}</dd></div>
                     <div><dt>Criativo</dt><dd>{o.attribution?.utm_content||o.attribution?.creative_id||o.attribution?.ad_id||'Não identificado'}</dd></div>
                     <div><dt>Campanha</dt><dd>{o.attribution?.utm_campaign||o.attribution?.campaign_id||'—'}</dd></div>
                     <div><dt>Origem</dt><dd>{o.attribution?.utm_source||o.attribution?.referrer||'—'}</dd></div>
                     <div><dt>E-mail de entrega</dt><dd>{{sent:'Enviado ao Resend',failed:'Falhou',waiting_bonuses:'Aguardando links dos bônus'}[o.customerEmailStatus]||'Ainda não enviado'}</dd></div>
                   </dl>
-                  <div className="order-models">{[o.model,o.secondModel].filter(Boolean).map(id=><img key={id} src={'/modelos/modelo-'+id+'.png'} alt={modelName(id)}/>)}</div>
+                  <div className="order-models">{[o.model,o.secondModel,o.thirdModel].filter(Boolean).map(id=><img key={id} src={'/modelos/modelo-'+id+'.png'} alt={modelName(id)}/>)}</div>
                   <div className="order-actions">
                     {!['paid','delivered'].includes(o.status)&&<button disabled={working===o.id} onClick={()=>simulatePaid(o)}><Wallet size={15}/> {working===o.id?'Processando…':'Definir como pago (simular webhook)'}</button>}
                     {['paid','delivered'].includes(o.status)&&o.customerEmailStatus!=='sent'&&<button disabled={working===o.id} onClick={()=>action(o.id,{action:'retry_customer_email'})}><Mail size={15}/> Enviar certificado(s) agora</button>}

@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {ArrowLeft,ArrowRight,CalendarDays,Check,Copy,Eye,Gift,ImagePlus,LoaderCircle,Mail,Users} from 'lucide-react';
+import {ArrowLeft,ArrowRight,CalendarDays,Check,Copy,Eye,Gift,ImagePlus,LoaderCircle,LockKeyhole,Mail,Users} from 'lucide-react';
 import {ModelImage,models,plans,pixel} from '../../components/offer';
 import {bonuses} from '../../components/bonuses';
 import {dateToISO,firstName,formatDate} from '../../components/checkout-fields';
@@ -17,7 +17,7 @@ function CertificatePreview({ready,loading,error,items,count}){
       <span><Eye size={18}/></span>
       <div><strong>Vista previa de su certificado</strong><small>La marca de agua desaparece en el archivo final.</small></div>
     </div>
-    {items.length>0?<div className={'certificate-preview-grid'+(count===2?' two':'')}>
+    {items.length>0?<div className={'certificate-preview-grid'+(count>1?' multi':'')}>
       {items.map(item=><figure key={item.model}>
         <img src={item.url} alt={'Vista previa '+models[item.model-1].name}/>
         <figcaption>{models[item.model-1].name}</figcaption>
@@ -113,7 +113,7 @@ export default function Checkout({initialPlan,initialOfferId='',mapsEnabled}){
   }
   function nextStage(){
     setError('');
-    if(stage===0&&chosen.some(v=>v===null)){setError('Elige '+(plan.count===2?'dos diseños diferentes.':'un diseño para continuar.'));return}
+    if(stage===0&&chosen.some(v=>v===null)){setError('Elige '+plan.count+' diseño'+(plan.count===1?'':'s')+' diferente'+(plan.count===1?'':'s')+' para continuar.');return}
     if(stage===1){
       const dateField=form.current.elements.startDate;
       dateField.setCustomValidity(dateToISO(dateText)?'':'Escribe una fecha válida en formato DD/MM/AAAA.');
@@ -137,7 +137,8 @@ export default function Checkout({initialPlan,initialOfferId='',mapsEnabled}){
       if(initialOfferId)fd.set('offerId',initialOfferId);
       fd.set('startDate',dateToISO(dateText));
       fd.set('attribution',JSON.stringify(getAttribution()));
-      if(plan.count===2)fd.set('secondModel',String(chosen[1]));
+      if(plan.count>1)fd.set('secondModel',String(chosen[1]));
+      if(plan.count>2)fd.set('thirdModel',String(chosen[2]));
       const response=await fetch('/api/checkout',{method:'POST',body:fd});
       const data=await response.json();
       if(!response.ok)throw Error(data.error||'No se pudo generar el pago.');
@@ -158,8 +159,8 @@ export default function Checkout({initialPlan,initialOfferId='',mapsEnabled}){
           </button>)}</div>
           <form ref={form} onSubmit={submit} className="wizard-card">
             <section className="wizard-panel" hidden={stage!==0}>
-              <div className="offer-kicker">PASO 01</div><h2>Elijan sus diseños</h2><p>{plan.count===2?'Seleccionen dos certificados diferentes.':'Seleccionen un certificado de la colección.'}</p>
-              {plan.count===2&&<div className="slot-tabs">{chosen.map((id,i)=><button type="button" key={i} onClick={()=>setSlot(i)} className={slot===i?'active':''}>Diseño {i+1} {id&&<Check size={14}/>}</button>)}</div>}
+              <div className="offer-kicker">PASO 01</div><h2>Elijan sus diseños</h2><p>{plan.count===1?'Seleccionen un certificado de la colección.':`Seleccionen ${plan.count} certificados diferentes de la colección.`}</p>
+              {plan.count>1&&<div className="slot-tabs">{chosen.map((id,i)=><button type="button" key={i} onClick={()=>setSlot(i)} className={slot===i?'active':''}>Diseño {i+1} {id&&<Check size={14}/>}</button>)}</div>}
               <div className="wizard-models">{models.map(m=><button type="button" key={m.id} className={chosen.includes(m.id)?'picked':''} onClick={()=>selectModel(m.id)} aria-pressed={chosen.includes(m.id)}>
                 <ModelImage id={m.id}/><strong>{m.name}</strong>{chosen.includes(m.id)&&<span className="picked-check"><Check size={14}/></span>}
               </button>)}</div>
@@ -191,6 +192,7 @@ export default function Checkout({initialPlan,initialOfferId='',mapsEnabled}){
               <p className="form-note">Recibirán el certificado por correo después de confirmar el pago.</p>
             </section>
             {error&&<p role="alert" className="error-message">{error}</p>}
+            {stage===1&&<p className="data-privacy-note"><LockKeyhole size={17}/> Cuidamos la privacidad de sus datos. Se utilizan para personalizar y gestionar su pedido.</p>}
             <div className="wizard-actions">
               {stage>0&&<button type="button" className="back-button" onClick={()=>{setStage(stage-1);setError('')}}><ArrowLeft size={16}/> Atrás</button>}
               {stage<2?<button type="button" className="primary-button" onClick={nextStage}>Continuar <ArrowRight size={18}/></button>:
@@ -202,7 +204,7 @@ export default function Checkout({initialPlan,initialOfferId='',mapsEnabled}){
           <div className="summary-models">{chosen.map((id,i)=><div key={i}>{id?<ModelImage id={id}/>:<span className="empty-model">?</span>}<span>{id?models[id-1].name:'Diseño '+(i+1)}</span></div>)}</div>
           <div className="summary-total"><span>{offerInfo?.discountPercent?`Descuento especial · ${offerInfo.discountPercent}%`:offerInfo?.expired?'Oferta vencida':'Total'}</span><strong>{'$'}{offerInfo?.discountPercent?Math.round(plan.amount*(100-offerInfo.discountPercent))/100:plan.amount} MXN</strong></div>
           <p>PDF + JPEG por correo</p>
-          <div className="summary-bonuses"><strong><Gift size={16}/> {plan.count===2?bonuses.length:bonuses.filter(b=>b.basic).length} bonos incluidos</strong></div>
+          <div className="summary-bonuses"><strong><Gift size={16}/> {plan.count>1?bonuses.length:bonuses.filter(b=>b.basic).length} bonos incluidos</strong></div>
           <Link href="/#planes" className="text-button">Cambiar plan <ArrowRight size={15}/></Link>
         </aside>
       </div>:<div className="wizard-card result-card">

@@ -11,7 +11,7 @@ export const models=[
 ];
 export const plans={
   esencial:{amount:79,reference:100,label:'Básico',count:1},
-  completo:{amount:140,reference:158,label:'Completo',count:2}
+  completo:{amount:140,reference:237,label:'Completo',count:3}
 };
 const duration=15*60*1000;
 const storageKey='acta-personalization-deadline';
