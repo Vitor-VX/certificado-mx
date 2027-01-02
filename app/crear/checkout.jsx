@@ -8,6 +8,7 @@ import {dateToISO,firstName,formatDate} from '../../components/checkout-fields';
 import CityField from '../../components/city-field';
 import {captureAttribution,getAttribution} from '../../components/attribution';
 import SupportForm from '../../components/support-form';
+import {trackFunnelEvent,useFunnelTracking} from '../../components/funnel-tracking';
 
 const stages=['Diseño','Datos','Pago'];
 function CertificatePreview({ready,loading,error,items,count}){
@@ -31,7 +32,7 @@ function CertificatePreview({ready,loading,error,items,count}){
     <p className="certificate-preview-note">Después de confirmar el pago, recibirán por correo el PDF + JPEG sin marca de agua, listo para imprimir.</p>
   </div>;
 }
-export default function Checkout({initialPlan,mapsEnabled}){
+export default function Checkout({initialPlan,initialOfferId='',mapsEnabled}){
   const plan=plans[initialPlan];
   const [stage,setStage]=useState(0);
   const [chosen,setChosen]=useState(Array(plan.count).fill(null));
@@ -51,8 +52,19 @@ export default function Checkout({initialPlan,mapsEnabled}){
   const [busy,setBusy]=useState(false);
   const [result,setResult]=useState(null);
   const [copied,setCopied]=useState(false);
+  const [offerInfo,setOfferInfo]=useState(null);
   const form=useRef(null);
+  useFunnelTracking({page:'checkout',step:stage});
   useEffect(()=>{captureAttribution()},[]);
+  useEffect(()=>{
+    if(!initialOfferId)return;
+    let active=true;
+    fetch('/api/exit-offer?id='+encodeURIComponent(initialOfferId),{cache:'no-store'}).then(async response=>{
+      const info=await response.json();if(!response.ok)throw Error(info.error||'A oferta venceu.');
+      if(active)setOfferInfo(info);
+    }).catch(()=>{if(active)setOfferInfo({expired:true})});
+    return()=>{active=false};
+  },[initialOfferId]);
   useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview]);
   useEffect(()=>()=>{certificatePreviews.forEach(item=>URL.revokeObjectURL(item.url))},[certificatePreviews]);
   const previewReady=chosen.every(Boolean)&&names.nameEl&&names.nameElla&&city.trim()&&dateToISO(dateText)&&photoFile;
@@ -122,6 +134,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
     try{
       const fd=new FormData(form.current);
       fd.set('plan',initialPlan);fd.set('model',String(chosen[0]));fd.set('method',method);
+      if(initialOfferId)fd.set('offerId',initialOfferId);
       fd.set('startDate',dateToISO(dateText));
       fd.set('attribution',JSON.stringify(getAttribution()));
       if(plan.count===2)fd.set('secondModel',String(chosen[1]));
@@ -129,6 +142,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
       const data=await response.json();
       if(!response.ok)throw Error(data.error||'No se pudo generar el pago.');
       setResult(data);
+      trackFunnelEvent('payment_generated',{page:'checkout',plan:initialPlan});
       document.getElementById('checkout-start')?.scrollIntoView({behavior:'smooth'});
     }catch(err){setError(err.message)}finally{setBusy(false)}
   }
@@ -172,7 +186,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
             </section>
             <section className="wizard-panel" hidden={stage!==2}>
               <div className="offer-kicker">PASO 03</div><h2>Elijan cómo pagar</h2><p>Generen la referencia para completar su pedido.</p>
-              <fieldset className="payment-options"><legend>Método de pago</legend><div>{['SPEI','OXXO'].map(m=><button type="button" key={m} className={method===m?'active':''} aria-pressed={method===m} onClick={()=>setMethod(m)}>{m==='SPEI'?'SPEI · CLABE':'OXXO · Referencia'}</button>)}</div></fieldset>
+              <fieldset className="payment-options"><legend>Método de pago</legend><div>{['SPEI','OXXO'].map(m=><button type="button" key={m} className={method===m?'active':''} aria-pressed={method===m} onClick={()=>{setMethod(m);trackFunnelEvent('payment_method',{page:'checkout',method:m})}}>{m==='SPEI'?'SPEI · CLABE':'OXXO · Referencia'}</button>)}</div></fieldset>
               {!method&&<p className="form-note">Selecciona un método antes de generar el pago.</p>}
               <p className="form-note">Recibirán el certificado por correo después de confirmar el pago.</p>
             </section>
@@ -186,7 +200,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
         </div>
         <aside className="wizard-summary"><div className="offer-kicker">SU PEDIDO</div><h3>Plan {plan.label}</h3>
           <div className="summary-models">{chosen.map((id,i)=><div key={i}>{id?<ModelImage id={id}/>:<span className="empty-model">?</span>}<span>{id?models[id-1].name:'Diseño '+(i+1)}</span></div>)}</div>
-          <div className="summary-total"><span>Total</span><strong>{'$'}{plan.amount} MXN</strong></div>
+          <div className="summary-total"><span>{offerInfo?.discountPercent?`Descuento especial · ${offerInfo.discountPercent}%`:offerInfo?.expired?'Oferta vencida':'Total'}</span><strong>{'$'}{offerInfo?.discountPercent?Math.round(plan.amount*(100-offerInfo.discountPercent))/100:plan.amount} MXN</strong></div>
           <p>PDF + JPEG por correo</p>
           <div className="summary-bonuses"><strong><Gift size={16}/> {plan.count===2?bonuses.length:bonuses.filter(b=>b.basic).length} bonos incluidos</strong></div>
           <Link href="/#planes" className="text-button">Cambiar plan <ArrowRight size={15}/></Link>
@@ -198,10 +212,11 @@ export default function Checkout({initialPlan,mapsEnabled}){
           <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(code);setCopied(true)}catch{setCopied(false)}}}><Copy size={16}/> {copied?'Copiado':'Copiar'}</button>
         </div>
         {result.barcode&&<img className="barcode" src={result.barcode.startsWith('data:')?result.barcode:'data:image/png;base64,'+result.barcode} alt="Código de barras OXXO"/>}
+        {result.discountPercent>0&&<p className="form-note">Descuento especial del {result.discountPercent}% aplicado.</p>}
         <p className="form-note">Guarden su comprobante. El acta llegará por correo tras confirmar el pago.</p>
       </div>}
     </div>
-    <section className="minimal-section support-section checkout-support" id="soporte"><div className="minimal-wrap support-layout">
+    <section className="minimal-section support-section checkout-support" id="soporte" data-funnel-section="soporte"><div className="minimal-wrap support-layout">
       <div><div className="offer-kicker"><Mail size={16}/> SOPORTE</div><h2>¿Necesitan ayuda?</h2>
         <p>Escriban con el correo de compra y cuéntennos qué necesitan. Nuestro equipo podrá localizar el pedido.</p>
       </div>
