@@ -53,7 +53,7 @@ export default function Home(){
     </div></section>
 
     <section className="minimal-section tint" id="bonos"><div className="minimal-wrap">
-      <h2>Bonos para hacer el momento aún más especial</h2><p className="minimal-subtitle">Detalles digitales que pueden recibir junto con su certificado, según el plan que elijan.</p>
+      <h2>Todos los planes incluyen bonos</h2><p className="minimal-subtitle">El plan Básico incluye 2 bonos y el Completo incluye los 5.</p>
       <BonusCarousel/>
     </div></section>
 
