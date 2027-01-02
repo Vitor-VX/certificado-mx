@@ -43,7 +43,7 @@ export default function Home(){
         </div>
         <div className="minimal-intro">
           <p>Elijan un diseño, añadan su foto, nombres y fecha. Reciban su acta simbólica en formato digital, lista para imprimir.</p>
-          <a className="primary-button hero-buy" href="#planes">Elegir mi plan <ArrowRight size={18}/></a>
+          <a className="primary-button hero-buy" href="#recibes">Descubre lo que recibes <ArrowRight size={18}/></a>
         </div>
       </div>
     </section>
@@ -67,7 +67,7 @@ export default function Home(){
     </div></section>
 
     <section className="minimal-section tint" id="planes" data-funnel-section="planes"><div className="minimal-wrap">
-      <h2>Elijan su plan</h2><p className="minimal-subtitle">Un solo pago en pesos mexicanos.</p>
+      <h2>Todo lo que se llevan, por un precio especial</h2><p className="minimal-subtitle">Descubran qué plan va mejor con su historia. El precio les espera justo aquí abajo.</p>
       <div className="offer-plans">{Object.entries(plans).map(([key,p])=><article className={'offer-plan '+(key==='completo'?'featured':'')} key={key}>
         {key==='completo'&&<div className="plan-highlight"><Gift size={14}/> Ahorra $18 MXN</div>}
         <h3>{p.label}</h3><div className="offer-price"><del>{p.reference} MXN</del><span>{'$'}{p.amount} <small>MXN</small></span></div>

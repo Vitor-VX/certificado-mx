@@ -18,32 +18,32 @@ export default function ExitOffer(){
   const shown=useRef(false);
   useEffect(()=>{
     try{if(sessionStorage.getItem('acta-exit-offer-shown'))shown.current=true}catch{}
-    let maxScroll=window.scrollY;
-    let guardActive=false;
+    let guardActive=Boolean(window.history.state?.actaExitOfferGuard)&&!shown.current;
     let allowBack=false;
-    const pushGuard=()=>{window.history.pushState({...window.history.state,actaExitOfferGuard:true},'',window.location.href);guardActive=true};
-    if(!shown.current){
-      if(!window.history.state?.actaExitOfferGuard)pushGuard();else guardActive=true;
-    }
+    let qualified=shown.current||guardActive;
+    let ignoreBackUntil=0;
+    let guardTimer;
+    const pushGuard=()=>{if(guardActive||shown.current||!qualified)return;window.history.pushState({...window.history.state,actaExitOfferGuard:true},'',window.location.href);guardActive=true};
     const show=()=>{
-      if(shown.current)return;
+      if(!qualified||shown.current)return;
       shown.current=true;
       try{sessionStorage.setItem('acta-exit-offer-shown','1')}catch{}
       setOpen(true);
     };
-    const leave=e=>{if(e.clientY<=0&&e.relatedTarget==null)show()};
-    const scroll=()=>{const y=window.scrollY;if(y>maxScroll)maxScroll=y;if(maxScroll>700&&y<180&&y<maxScroll-250)show()};
-    const back=()=>{
+    if(!shown.current&&!guardActive)guardTimer=window.setTimeout(()=>{qualified=true;guardTimer=undefined;pushGuard()},50000);
+    const markInternalHashClick=e=>{if(e.target instanceof Element&&e.target.closest('a[href^="#"]'))ignoreBackUntil=Date.now()+900};
+    const back=event=>{
       if(allowBack){allowBack=false;return}
-      if(!guardActive)return;
+      if(Date.now()<ignoreBackUntil)return;
+      const arrivedAtGuard=Boolean(event.state?.actaExitOfferGuard);
+      if(!guardActive&&!arrivedAtGuard)return;
       guardActive=false;
       if(shown.current){if(window.history.length>1){allowBack=true;window.history.back()}return}
-      show();pushGuard();
+      show();
     };
-    document.addEventListener('mouseout',leave);
-    window.addEventListener('scroll',scroll,{passive:true});
+    document.addEventListener('click',markInternalHashClick,true);
     window.addEventListener('popstate',back);
-    return()=>{document.removeEventListener('mouseout',leave);window.removeEventListener('scroll',scroll);window.removeEventListener('popstate',back)};
+    return()=>{if(guardTimer)clearTimeout(guardTimer);document.removeEventListener('click',markInternalHashClick,true);window.removeEventListener('popstate',back)};
   },[]);
   useEffect(()=>{if(!open)return;const onKey=e=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[open]);
   async function spin(){
