@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {ArrowLeft,ArrowRight,Check,ChevronDown,FileDown,Gift,Heart,Mail,ShieldCheck} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Check,ChevronDown,FileDown,Gift,Heart,LifeBuoy,Mail,ShieldCheck,Users} from 'lucide-react';
 import {ModelImage,SessionBanner,models,plans,usePixel,useSessionClock} from '../components/offer';
 import {buyerScreenshots} from '../components/buyer-screenshots';
 import {bonuses} from '../components/bonuses';
 import BonusCarousel from '../components/bonus-carousel';
 import {captureAttribution} from '../components/attribution';
+import SupportForm from '../components/support-form';
 
 export default function Home(){
   const clock=useSessionClock();
@@ -83,6 +84,15 @@ export default function Home(){
       <div><h2>Garantía de 7 días</h2><p>Si su acta no les gusta, pueden solicitar la devolución de su dinero dentro de los 7 días.</p></div>
     </div></section>
 
+    <section className="minimal-section tint designer-section" id="disenadora"><div className="minimal-wrap designer-layout">
+      <img className="designer-photo" src="/kendy-rosto.png" alt="Kendy Minena, diseñadora profesional de los certificados"/>
+      <div className="designer-copy"><div className="offer-kicker">DISEÑADO CON CARIÑO</div>
+        <h2>Conoce a Kendy Minena</h2>
+        <p>Kendy tiene 24 años y es diseñadora profesional. Ella creó estos certificados y prepara cada pedido con cuidado para celebrar la historia de cada pareja.</p>
+        <p className="designer-community"><Users size={17}/> Una comunidad de más de 12 mil seguidores en Facebook.</p>
+      </div>
+    </div></section>
+
     <section className="minimal-section tint" id="preguntas"><div className="minimal-wrap">
       <h2>Preguntas frecuentes</h2>
       <div className="faq-list">{[
@@ -93,6 +103,13 @@ export default function Home(){
         ['¿Podemos elegir dos diseños?','Sí, el plan Completo incluye dos certificados diferentes.']
       ].map(([q,a])=><details key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}</div>
       <p className="minimal-disclaimer">Documento simbólico del amor, sin validez civil o legal.</p>
+    </div></section>
+
+    <section className="minimal-section support-section" id="soporte"><div className="minimal-wrap support-layout">
+      <div><div className="offer-kicker"><LifeBuoy size={16}/> ESTAMOS PARA AYUDAR</div><h2>¿Necesitas soporte?</h2>
+        <p>Cuéntanos qué pasó con tu compra. Usa el correo que ingresaste al hacer el pedido para que podamos ubicarlo.</p>
+      </div>
+      <SupportForm/>
     </div></section>
   </main>
 }

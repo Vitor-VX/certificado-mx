@@ -7,6 +7,7 @@ import {bonuses} from '../../components/bonuses';
 import {dateToISO,firstName,formatDate} from '../../components/checkout-fields';
 import CityField from '../../components/city-field';
 import {captureAttribution,getAttribution} from '../../components/attribution';
+import SupportForm from '../../components/support-form';
 
 const stages=['Diseño','Datos','Pago'];
 function CertificatePreview({ready,loading,error,items,count}){
@@ -38,6 +39,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
   const [method,setMethod]=useState(null);
   const [names,setNames]=useState({nameEl:'',nameElla:''});
   const [dateText,setDateText]=useState('');
+  const [email,setEmail]=useState('');
   const [preview,setPreview]=useState('');
   const [photoName,setPhotoName]=useState('');
   const [photoFile,setPhotoFile]=useState(null);
@@ -165,7 +167,7 @@ export default function Checkout({initialPlan,mapsEnabled}){
                 <small>JPG, PNG o WebP. Máximo 10 MB.</small>
                 {preview&&<div className="photo-preview"><img src={preview} alt="Vista previa"/><span>{photoName}</span></div>}
               </div>
-              <div className="field"><label htmlFor="email"><Mail size={16}/> Correo de entrega</label><input id="email" name="email" type="email" required placeholder="tucorreo@ejemplo.com"/></div>
+              <div className="field"><label htmlFor="email"><Mail size={16}/> Correo de entrega</label><input id="email" name="email" type="email" required placeholder="tucorreo@ejemplo.com" value={email} onChange={e=>setEmail(e.target.value)}/></div>
               <CertificatePreview ready={previewReady} loading={previewLoading} error={previewError} items={certificatePreviews} count={plan.count}/>
             </section>
             <section className="wizard-panel" hidden={stage!==2}>
@@ -199,5 +201,11 @@ export default function Checkout({initialPlan,mapsEnabled}){
         <p className="form-note">Guarden su comprobante. El acta llegará por correo tras confirmar el pago.</p>
       </div>}
     </div>
+    <section className="minimal-section support-section checkout-support" id="soporte"><div className="minimal-wrap support-layout">
+      <div><div className="offer-kicker"><Mail size={16}/> SOPORTE</div><h2>¿Necesitan ayuda?</h2>
+        <p>Escriban con el correo de compra y cuéntennos qué necesitan. Nuestro equipo podrá localizar el pedido.</p>
+      </div>
+      <SupportForm defaultName={[names.nameEl,names.nameElla].filter(Boolean).join(' ')} defaultEmail={email} orderId={result?.orderId||''}/>
+    </div></section>
   </main>
 }
