@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {ArrowLeft,ArrowRight,Check,ChevronDown,FileDown,Gift,Heart,LifeBuoy,Mail,ShieldCheck,Users} from 'lucide-react';
 import {ModelImage,SessionBanner,models,plans,usePixel,useSessionClock} from '../components/offer';
 import {buyerScreenshots} from '../components/buyer-screenshots';
+import BuyerCarousel from '../components/buyer-carousel';
 import {bonuses} from '../components/bonuses';
 import BonusCarousel from '../components/bonus-carousel';
 import {captureAttribution} from '../components/attribution';
@@ -80,7 +81,7 @@ export default function Home(){
         <svg viewBox="0 0 120 120" aria-hidden="true"><polygon points={proofPoints}/></svg>
         <span><strong>Más de 53</strong><small>certificados</small><small>enviados</small></span>
       </div></div>
-      {buyerScreenshots.length?<div className="review-grid">{buyerScreenshots.map(review=><figure key={review.src}><a href={review.src} target="_blank" rel="noopener noreferrer" aria-label={'Ampliar: '+review.alt}><img src={review.src} alt={review.alt}/></a></figure>)}</div>:
+      {buyerScreenshots.length?<BuyerCarousel items={buyerScreenshots}/>:
         <p className="minimal-subtitle">Aún no hay opiniones publicadas.</p>}
     </div></section>
 

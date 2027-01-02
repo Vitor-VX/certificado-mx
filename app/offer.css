@@ -339,9 +339,26 @@
 #pruebas .review-grid figure:hover,#pruebas .review-grid figure:focus-within{transform:rotate(0);z-index:1}
 #pruebas .review-grid a{display:block;border-radius:6px}
 #pruebas .review-grid img{display:block;width:100%;height:auto;border-radius:6px}
+.buyer-carousel{position:relative;margin:15px auto 0;max-width:100%;}
+.buyer-carousel-viewport{display:flex;align-items:center;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:18px 32px 22px;overscroll-behavior-x:contain}
+.buyer-carousel-viewport::-webkit-scrollbar{display:none}
+.buyer-carousel-card{flex:0 0 min(36%,340px);scroll-snap-align:center;margin:0;padding:5px;background:#151a1e;border:1px solid #3c4143;border-radius:10px;box-shadow:0 10px 20px #36271f30;transition:transform .2s}
+.buyer-carousel-card:nth-child(3n+1){transform:rotate(-2deg) translateY(3px)}
+.buyer-carousel-card:nth-child(3n+2){transform:rotate(1deg) translateY(-4px)}
+.buyer-carousel-card:nth-child(3n){transform:rotate(2deg) translateY(3px)}
+.buyer-carousel-card:hover,.buyer-carousel-card:focus-within{transform:rotate(0)}
+.buyer-carousel-card a{display:block;border-radius:6px}
+.buyer-carousel-card img{display:block;width:100%;height:auto;border-radius:6px}
+.buyer-carousel-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px auto 0}
+.buyer-carousel-controls>button{display:grid;place-items:center;width:34px;height:34px;border:1px solid #d6c3ad;border-radius:50%;background:#fffaf3;color:var(--wine);cursor:pointer}
+.buyer-carousel-controls>button:hover,.buyer-carousel-controls>button:focus-visible{background:#f3e5d8;outline:2px solid #b8737f;outline-offset:2px}
+.buyer-carousel-dots{display:flex;align-items:center;gap:7px}
+.buyer-carousel-dots button{width:8px;height:8px;border:0;border-radius:50%;background:#d9c6b6;padding:0;cursor:pointer}
+.buyer-carousel-dots button.active{width:20px;border-radius:9px;background:var(--wine)}
 @media(max-width:620px){
- #pruebas .review-grid{display:flex;gap:15px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 8px 14px;margin-inline:-5px}
- #pruebas .review-grid figure{flex:0 0 80%;scroll-snap-align:center}
+ .buyer-carousel-viewport{gap:14px;padding:14px 12px 18px}
+ .buyer-carousel-card{flex-basis:82%}
+ .buyer-carousel-controls{margin-top:1px}
 }
 
 .city-field{position:relative}
