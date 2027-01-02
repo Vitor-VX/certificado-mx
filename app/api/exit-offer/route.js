@@ -8,9 +8,9 @@ export async function GET(request){
   try{
     const id=new URL(request.url).searchParams.get('id')||'';
     const offer=await getExitOffer(id);
-    if(!offer||new Date(offer.expiresAt).getTime()<=Date.now())return Response.json({error:'A oferta venceu.'},{status:404});
+    if(!offer||new Date(offer.expiresAt).getTime()<=Date.now())return Response.json({error:'La oferta venció.'},{status:404});
     return Response.json({id:offer.id,discountPercent:offer.discountPercent,expiresAt:offer.expiresAt});
-  }catch{return Response.json({error:'Não conseguimos carregar a oferta.'},{status:503})}
+  }catch{return Response.json({error:'No pudimos cargar la oferta.'},{status:503})}
 }
 
 export async function POST(){
@@ -22,5 +22,5 @@ export async function POST(){
     const offer={id:randomUUID(),discountPercent,sectorIndex,createdAt:createdAt.toISOString(),expiresAt:new Date(createdAt.getTime()+30*60*1000).toISOString()};
     await createExitOffer(offer);
     return Response.json({id:offer.id,discountPercent,sectorIndex,expiresAt:offer.expiresAt});
-  }catch{return Response.json({error:'Não conseguimos sortear sua oferta agora.'},{status:503})}
+  }catch{return Response.json({error:'No pudimos sortear tu oferta ahora.'},{status:503})}
 }

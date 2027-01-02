@@ -51,7 +51,7 @@ export default function ExitOffer(){
     setError('');setSpinning(true);
     try{
       const response=await fetch('/api/exit-offer',{method:'POST'});const result=await response.json();
-      if(!response.ok)throw Error(result.error||'Não conseguimos girar agora.');
+      if(!response.ok)throw Error(result.error||'No pudimos girar ahora. Inténtalo de nuevo.');
       setOffer(result);
       const center=result.sectorIndex*72+36;
       requestAnimationFrame(()=>requestAnimationFrame(()=>setRotation(360*7-center)));
@@ -63,12 +63,12 @@ export default function ExitOffer(){
   const complete=offer?Math.round(plans.completo.amount*(100-offer.discountPercent))/100:0;
   return <div className="exit-offer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}}>
     <section className="exit-offer-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-offer-title">
-      <button className="exit-offer-close" type="button" onClick={()=>setOpen(false)} aria-label="Fechar oferta"><X size={19}/></button>
-      <span className="exit-offer-kicker"><Gift size={15}/> OFERTA ESPECIAL</span>
-      <h2 id="exit-offer-title">Antes de ir, gire por um desconto</h2>
-      <p className="exit-offer-copy">Gire a roleta e descubra seu desconto especial.</p>
+      <button className="exit-offer-close" type="button" onClick={()=>setOpen(false)} aria-label="Cerrar promoción"><X size={19}/></button>
+      <span className="exit-offer-kicker"><Gift size={15}/> PROMOCIÓN ESPECIAL</span>
+      <h2 id="exit-offer-title">¡Espera! Gira y gana tu descuento</h2>
+      <p className="exit-offer-copy">Gira la ruleta y descubre tu descuento especial.</p>
       <p className="exit-offer-prizes">10% · 20% · 30% · 40% · 50% OFF</p>
-      <div className="exit-offer-wheel-wrap"><span className="exit-offer-pointer" aria-hidden="true"/><svg className={'exit-offer-wheel'+(spinning||offer?' spinning':'')} style={{'--wheel-rotation':rotation+'deg'}} viewBox="0 0 200 200" role="img" aria-label="Roleta de desconto com cinco possibilidades">
+      <div className="exit-offer-wheel-wrap"><span className="exit-offer-pointer" aria-hidden="true"/><svg className={'exit-offer-wheel'+(spinning||offer?' spinning':'')} style={{'--wheel-rotation':rotation+'deg'}} viewBox="0 0 200 200" role="img" aria-label="Ruleta de descuento con cinco opciones">
         {wheelSectors.map((sector,i)=>{const[x,y]=point(sector.center,64);return <g key={sector.discount}><path d={sectorPath(sector)} fill={['#e76f51','#2a9d8f','#e9a23b','#4361a6','#8f4660'][i]} stroke="#fff8ea" strokeWidth="2.5"/><text x={x} y={y+3} transform={'rotate('+sector.center+' '+x+' '+y+')'} textAnchor="middle" className="exit-wheel-label">{sector.discount}%</text><title>{sector.discount}% de descuento</title></g>})}
         <circle cx="100" cy="100" r="97" fill="none" stroke="#5e241f" strokeWidth="7"/><circle cx="100" cy="100" r="91" fill="none" stroke="#fff1d7" strokeWidth="2"/>
       </svg><span className="exit-offer-hub">{offer&&!spinning?offer.discountPercent+'%':'GIRA'}</span></div>
