@@ -20,18 +20,17 @@ export default function ExitOffer(){
     try{if(sessionStorage.getItem('acta-exit-offer-shown'))shown.current=true}catch{}
     let guardActive=Boolean(window.history.state?.actaExitOfferGuard)&&!shown.current;
     let allowBack=false;
-    let qualified=shown.current||guardActive;
     let ignoreBackUntil=0;
-    let guardTimer;
-    const pushGuard=()=>{if(guardActive||shown.current||!qualified)return;window.history.pushState({...window.history.state,actaExitOfferGuard:true},'',window.location.href);guardActive=true};
+    const pushGuard=()=>{if(guardActive||shown.current)return;window.history.pushState({...window.history.state,actaExitOfferGuard:true},'',window.location.href);guardActive=true};
     const show=()=>{
-      if(!qualified||shown.current)return;
+      if(shown.current)return;
       shown.current=true;
       try{sessionStorage.setItem('acta-exit-offer-shown','1')}catch{}
       setOpen(true);
     };
-    if(!shown.current&&!guardActive)guardTimer=window.setTimeout(()=>{qualified=true;guardTimer=undefined;pushGuard()},50000);
+    const dwellTimer=shown.current?null:window.setTimeout(show,50000);
     const markInternalHashClick=e=>{if(e.target instanceof Element&&e.target.closest('a[href^="#"]'))ignoreBackUntil=Date.now()+900};
+    const armBackAfterScroll=()=>{if(window.scrollY>140)pushGuard()};
     const back=event=>{
       if(allowBack){allowBack=false;return}
       if(Date.now()<ignoreBackUntil)return;
@@ -42,8 +41,10 @@ export default function ExitOffer(){
       show();
     };
     document.addEventListener('click',markInternalHashClick,true);
+    window.addEventListener('scroll',armBackAfterScroll,{passive:true});
+    armBackAfterScroll();
     window.addEventListener('popstate',back);
-    return()=>{if(guardTimer)clearTimeout(guardTimer);document.removeEventListener('click',markInternalHashClick,true);window.removeEventListener('popstate',back)};
+    return()=>{if(dwellTimer)clearTimeout(dwellTimer);document.removeEventListener('click',markInternalHashClick,true);window.removeEventListener('scroll',armBackAfterScroll);window.removeEventListener('popstate',back)};
   },[]);
   useEffect(()=>{if(!open)return;const onKey=e=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[open]);
   async function spin(){
